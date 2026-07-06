@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="VivasAI — Multi-Agent Agricultural Advisory. Google Gemini + NVIDIA NV Grounding DINO visual pest detection."/>
+<title>VivasAI — Tamil Nadu Agricultural Multi-Agent Advisory</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#030A05;color:#E8F5E9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(74,222,128,0.25);border-radius:2px}
+input,textarea,select{font-family:inherit;color:#E8F5E9}
+input::placeholder,textarea::placeholder{color:rgba(232,245,233,0.25)}
+select option{background:#0A1A0C;color:#E8F5E9}
+button{font-family:inherit;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shimmer{0%{left:-120%}100%{left:200%}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+.app{min-height:100vh;display:flex;flex-direction:column}
+.hdr{text-align:center;padding:18px 20px 14px;border-bottom:1px solid rgba(74,222,128,0.1);background:rgba(0,0,0,0.2);flex-shrink:0}
+.logo{font-size:32px;font-weight:900;letter-spacing:-1.5px;line-height:1}
+.badge-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:7px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600}
+.main{max-width:640px;margin:0 auto;width:100%;padding:16px;flex:1}
+.form-card{background:rgba(74,222,128,0.03);border:1px solid rgba(74,222,128,0.12);border-radius:18px;padding:20px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:420px){.row2{grid-template-columns:1fr}}
+.field{margin-bottom:10px}
+.lbl{display:block;font-size:10px;font-weight:700;color:#4ADE80;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:4px}
+.inp{width:100%;background:rgba(255,255,255,0.04);border:1px solid rgba(74,222,128,0.16);border-radius:10px;color:#E8F5E9;padding:8px 12px;font-size:13px;outline:none;transition:border-color 0.2s}
+.inp:focus{border-color:rgba(74,222,128,0.45)}
+.inp-sel{background:#081210}
+.inp-ta{resize:vertical;min-height:72px;line-height:1.6}
+.inp-key{font-family:monospace;font-size:11px;letter-spacing:0.04em}
+.err{color:#FCA5A5;font-size:11px;text-align:center;margin-bottom:8px}
+.btn-go{width:100%;padding:11px;border-radius:11px;border:none;background:linear-gradient(135deg,#166534,#14532D);color:#fff;font-size:13px;font-weight:700;letter-spacing:0.04em;box-shadow:0 4px 16px rgba(22,101,52,0.35);transition:opacity 0.2s,transform 0.1s}
+.btn-go:hover:not(:disabled){opacity:0.9}
+.btn-go:disabled{opacity:0.45;cursor:not-allowed}
+.hint{margin-top:6px;font-size:10px;color:rgba(232,245,233,0.2);text-align:center}
+.key-sec{margin-bottom:12px;border-radius:12px;overflow:hidden}
+.key-gem{border:1px solid rgba(66,133,244,0.25)}
+.key-nv{border:1px solid rgba(118,185,0,0.25)}
+.key-toggle{width:100%;padding:8px 12px;border:none;font-size:11px;font-weight:600;text-align:left;display:flex;align-items:center;gap:6px;transition:background 0.2s;cursor:pointer}
+.key-body{padding:11px 12px;display:none;border-top-style:solid;border-top-width:1px}
+.key-body.open{display:block}
+.key-hint{font-size:10px;color:rgba(232,245,233,0.35);margin-top:5px;line-height:1.5}
+.key-link{color:#93C5FD;text-decoration:none}
+.key-link-nv{color:#76B900;text-decoration:none}
+
+/* Image upload */
+.img-zone{border:1.5px dashed rgba(252,211,77,0.3);border-radius:12px;padding:14px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;margin-bottom:10px}
+.img-zone:hover,.img-zone.drag{border-color:rgba(252,211,77,0.65);background:rgba(252,211,77,0.04)}
+.img-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.img-preview{width:100%;max-height:140px;object-fit:cover;border-radius:8px;margin-top:8px}
+.img-clear{position:absolute;top:8px;right:8px;background:rgba(252,165,165,0.15);border:1px solid rgba(252,165,165,0.4);border-radius:6px;color:#FCA5A5;font-size:10px;padding:2px 7px;cursor:pointer;z-index:10}
+.nv-note{font-size:10px;color:rgba(118,185,0,0.6);margin-top:5px;text-align:center}
+
+/* Running */
+.prog-wrap{max-width:240px;margin:8px auto 0}
+.prog-track{height:2px;background:rgba(255,255,255,0.05);border-radius:1px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#4ADE80,#76B900,#D8B4FE);border-radius:1px;transition:width 0.5s ease}
+.prog-lbl{font-size:9px;color:rgba(232,245,233,0.28);text-align:center;margin-top:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.acard{padding:12px 14px;border-radius:13px;transition:all 0.4s ease}
+.acard-inner{display:flex;align-items:center;gap:10px}
+.acard-nv-tag{font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;background:rgba(118,185,0,0.15);border:1px solid rgba(118,185,0,0.4);color:#76B900;margin-left:5px}
+.spinner{width:15px;height:15px;border-radius:50%;flex-shrink:0;border-style:solid;border-width:2px;animation:spin 0.8s linear infinite}
+.check{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0}
+.shimwrap{margin-top:9px;height:2px;background:rgba(255,255,255,0.06);border-radius:1px;overflow:hidden;position:relative}
+.shimfill{position:absolute;top:0;height:100%;width:60%;border-radius:1px;animation:shimmer 1.4s ease-in-out infinite}
+.ctx{margin-top:8px;padding:7px 12px;background:rgba(255,255,255,0.015);border:1px solid rgba(255,255,255,0.04);border-radius:9px;font-size:10px;color:rgba(232,245,233,0.28);text-align:center}
+
+/* Results */
+.tab-bar{display:flex;overflow-x:auto;background:rgba(0,0,0,0.15);border-bottom:1px solid rgba(74,222,128,0.07);flex-shrink:0}
+.tab-bar::-webkit-scrollbar{height:2px}
+.tab-btn{padding:10px 13px;font-size:11px;font-weight:600;border:none;border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.2s;background:transparent}
+.res-scroll{flex:1;overflow-y:auto}
+.res-inner{max-width:640px;margin:0 auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.synth-card{border-radius:15px;padding:16px;background:linear-gradient(135deg,rgba(216,180,254,0.07),rgba(74,222,128,0.04));border:1px solid rgba(216,180,254,0.16);animation:fadeUp 0.4s ease}
+.score-row{display:flex;align-items:center;gap:13px;margin-bottom:13px;padding-bottom:13px;border-bottom:1px solid rgba(255,255,255,0.05)}
+.score-circ{width:52px;height:52px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;border-width:3px;border-style:solid}
+.tamil-text{font-size:15px;line-height:1.95;color:#A7F3D0;font-weight:500}
+.eng-text{font-size:11px;color:rgba(232,245,233,0.5);line-height:1.7;margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.05)}
+.act-card{border-radius:13px;padding:13px;background:rgba(252,211,77,0.04);border:1px solid rgba(252,211,77,0.12)}
+.act-item{display:flex;gap:9px;align-items:flex-start;padding:7px 9px;border-radius:8px;margin-bottom:5px;background:rgba(252,211,77,0.05);border:1px solid rgba(252,211,77,0.08)}
+.act-num{min-width:18px;height:18px;border-radius:50%;background:rgba(252,211,77,0.15);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#FCD34D;flex-shrink:0}
+.sch-card{border-radius:13px;padding:13px;background:rgba(103,232,249,0.04);border:1px solid rgba(103,232,249,0.1)}
+.sch-pill{display:inline-flex;padding:4px 11px;border-radius:20px;margin:0 5px 5px 0;background:rgba(103,232,249,0.08);border:1px solid rgba(103,232,249,0.25);color:#67E8F9;font-size:11px;font-weight:600}
+.enc-card{border-radius:13px;padding:13px;text-align:center;background:linear-gradient(135deg,rgba(74,222,128,0.04),rgba(216,180,254,0.04));border:1px solid rgba(74,222,128,0.09)}
+.tamil-box{border-radius:15px;padding:14px;animation:fadeUp 0.4s ease}
+.gen-card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.065);border-radius:11px;padding:12px;animation:fadeUp 0.4s ease}
+.badge-sm{display:inline-flex;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.arr-item{display:flex;gap:7px;padding:6px 9px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:7px;margin-bottom:4px;font-size:12px;color:#E8F5E9;line-height:1.5}
+.back-btn{margin-top:7px;padding:4px 11px;border:1px solid rgba(74,222,128,0.2);border-radius:20px;background:transparent;color:#4ADE80;font-size:11px}
+.sec-eye{font-size:10px;font-weight:700;letter-spacing:0.12em;margin-bottom:9px}
+/* NVIDIA pest panel */
+.nv-panel{border-radius:14px;padding:14px;background:linear-gradient(135deg,rgba(118,185,0,0.06),rgba(0,0,0,0));border:1px solid rgba(118,185,0,0.2);margin-bottom:9px;animation:fadeUp 0.4s ease}
+.nv-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.nv-logo{font-size:13px;font-weight:800;color:#76B900;letter-spacing:0.05em}
+.nv-sub{font-size:10px;color:rgba(118,185,0,0.6)}
+.nv-canvas-wrap{position:relative;border-radius:9px;overflow:hidden;border:1px solid rgba(118,185,0,0.2)}
+.nv-canvas-wrap canvas{display:block;width:100%;height:auto}
+.nv-detections{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.nv-det-pill{padding:4px 10px;border-radius:20px;font-size:10px;font-weight:600}
+.nv-err{font-size:11px;color:rgba(252,165,165,0.7);padding:8px;background:rgba(252,165,165,0.05);border-radius:8px;border:1px solid rgba(252,165,165,0.15)}
+.nv-none{font-size:11px;color:rgba(255,255,255,0.3);text-align:center;padding:12px}
+</style>
+</head>
+<body>
+<noscript><div style="padding:40px;text-align:center;color:#FCA5A5">VivasAI requires JavaScript.</div></noscript>
+<div class="app" id="app"></div>
+<script>
+// ── Constants ─────────────────────────────────────────────────────────────────
+const DISTRICTS=["Ariyalur","Chengalpattu","Chennai","Coimbatore","Cuddalore","Dharmapuri","Dindigul","Erode","Kallakurichi","Kancheepuram","Kanyakumari","Karur","Krishnagiri","Madurai","Mayiladuthurai","Nagapattinam","Namakkal","Nilgiris","Perambalur","Pudukkottai","Ramanathapuram","Ranipet","Salem","Sivagangai","Tenkasi","Thanjavur","Theni","Thoothukudi","Tiruchirappalli","Tirunelveli","Tirupathur","Tiruppur","Tiruvallur","Tiruvannamalai","Tiruvarur","Vellore","Viluppuram","Virudhunagar"];
+const CROPS=[{en:"Rice",ta:"நெல்"},{en:"Wheat",ta:"கோதுமை"},{en:"Sugarcane",ta:"கரும்பு"},{en:"Banana",ta:"வாழை"},{en:"Coconut",ta:"தென்னை"},{en:"Mango",ta:"மாம்பழம்"},{en:"Tomato",ta:"தக்காளி"},{en:"Onion",ta:"வெங்காயம்"},{en:"Chili",ta:"மிளகாய்"},{en:"Cotton",ta:"பருத்தி"},{en:"Groundnut",ta:"நிலக்கடலை"},{en:"Maize",ta:"மக்காச்சோளம்"},{en:"Turmeric",ta:"மஞ்சள்"},{en:"Black Pepper",ta:"மிளகு"},{en:"Cassava",ta:"மரவள்ளி"}];
+const AGENTS=[{id:"weather",name:"Weather Agent",tamil:"வானிலை முகவர்",icon:"🌦️",color:"#67E8F9"},{id:"crop",name:"Crop Expert",tamil:"பயிர் நிபுணர்",icon:"🌾",color:"#4ADE80"},{id:"pest",name:"Pest Detector",tamil:"பூச்சி கண்டுபிடி",icon:"🔬",color:"#FCA5A5"},{id:"market",name:"Market Intel",tamil:"சந்தை தகவல்",icon:"📊",color:"#FCD34D"},{id:"synthesis",name:"Advisory AI",tamil:"ஆலோசனை AI",icon:"🧠",color:"#D8B4FE"}];
+const MONTH=new Date().toLocaleString('default',{month:'long'});
+const GEMINI_URL="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent";
+const NV_URL="https://ai.api.nvidia.com/v1/cv/nvidia/nv-grounding-dino";
+const NV_POLL="https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/";
+// Grounding DINO prompt: period-separated class labels
+const NV_CLASSES="disease spot . leaf blight . yellowing . brown spot . pest damage . wilting . fungal lesion . insect hole . rust . powdery mildew";
+const BOX_COLORS=["#FCA5A5","#FCD34D","#4ADE80","#67E8F9","#D8B4FE","#F9A8D4","#86EFAC","#FDE68A"];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let state={
+  step:"home", name:"",dist:"",crop:"",q:"",
+  gemKey:"", gemOpen:true,
+  nvKey:"",  nvOpen:false,
+  imgBase64:null, imgPreview:null,
+  agSt:{}, results:{}, nvResult:null, annotatedCanvas:null,
+  tab:"synthesis", err:"", loading:false
+};
+function setState(p){state={...state,...p};render();}
+
+// ── Gemini API ────────────────────────────────────────────────────────────────
+async function callGemini(sys,usr){
+  try{
+    const r=await fetch(GEMINI_URL+"?key="+state.gemKey,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        system_instruction:{parts:[{text:sys}]},
+        contents:[{role:"user",parts:[{text:usr}]}],
+        generationConfig:{temperature:0.7,maxOutputTokens:1000,responseMimeType:"application/json"}
+      })
+    });
+    if(!r.ok){const e=await r.json().catch(()=>({}));return{_error:"Gemini "+r.status+": "+(e.error?.message||r.statusText)};}
+    const d=await r.json();
+    const txt=d.candidates?.[0]?.content?.parts?.[0]?.text||"";
+    try{return JSON.parse(txt);}catch{const m=txt.match(/\{[\s\S]*\}/);try{return JSON.parse(m?.[0]||txt);}catch{return{_raw:txt.substring(0,300)};}}
+  }catch(e){return{_error:e.message};}
+}
+
+// ── NVIDIA NV Grounding DINO ──────────────────────────────────────────────────
+async function callNvidiaGroundingDino(base64Img){
+  try{
+    const r=await fetch(NV_URL,{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+state.nvKey,"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify({
+        model:"nvidia/nv-grounding-dino",
+        messages:[{role:"user",content:[
+          {type:"text",text:NV_CLASSES},
+          {type:"image_url",image_url:{url:"data:image/jpeg;base64,"+base64Img}}
+        ]}],
+        threshold:0.25
+      })
+    });
+    // Handle 202 (async) with polling
+    if(r.status===202){
+      const reqId=r.headers.get("NVCF-REQID")||r.headers.get("nvcf-reqid");
+      if(!reqId)return{_error:"NVIDIA returned 202 but no request ID"};
+      return await pollNvidia(reqId);
+    }
+    if(!r.ok){const e=await r.json().catch(()=>({}));return{_error:"NVIDIA "+r.status+": "+(e.detail||e.message||r.statusText)};}
+    return await r.json();
+  }catch(e){return{_error:e.message};}
+}
+
+async function pollNvidia(reqId,attempts=0){
+  if(attempts>20)return{_error:"NVIDIA timeout after polling"};
+  await new Promise(res=>setTimeout(res,1500));
+  try{
+    const r=await fetch(NV_POLL+reqId,{headers:{"Authorization":"Bearer "+state.nvKey}});
+    if(r.status===202)return pollNvidia(reqId,attempts+1);
+    if(!r.ok)return{_error:"NVIDIA poll error "+r.status};
+    return await r.json();
+  }catch(e){return{_error:e.message};}
+}
+
+// ── Canvas: draw bounding boxes ───────────────────────────────────────────────
+async function drawBoxes(base64Img, detections){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement("canvas");
+      c.width=img.width; c.height=img.height;
+      const ctx=c.getContext("2d");
+      ctx.drawImage(img,0,0);
+      const dets=detections||[];
+      dets.forEach((det,i)=>{
+        const col=BOX_COLORS[i%BOX_COLORS.length];
+        // bbox can be [x1,y1,x2,y2] in pixels or normalised 0-1
+        let [x1,y1,x2,y2]=det.bbox||det.box||det.bbox_2d||[0,0,0,0];
+        if(x2<=1&&y2<=1){x1*=img.width;y1*=img.height;x2*=img.width;y2*=img.height;}
+        const w=x2-x1, h=y2-y1;
+        const lw=Math.max(2,img.width/250);
+        const label=(det.label||det.class||"detection")+" "+(det.score!=null?"("+(Math.round((det.score||0)*100))+"%)":" ");
+        // glow
+        ctx.shadowColor=col; ctx.shadowBlur=8;
+        ctx.strokeStyle=col; ctx.lineWidth=lw;
+        ctx.strokeRect(x1,y1,w,h);
+        ctx.shadowBlur=0;
+        // corner accents
+        const cl=Math.min(18,w*0.2,h*0.2);
+        ctx.lineWidth=lw*1.6;
+        ctx.beginPath();
+        ctx.moveTo(x1,y1+cl);ctx.lineTo(x1,y1);ctx.lineTo(x1+cl,y1);
+        ctx.moveTo(x2-cl,y1);ctx.lineTo(x2,y1);ctx.lineTo(x2,y1+cl);
+        ctx.moveTo(x1,y2-cl);ctx.lineTo(x1,y2);ctx.lineTo(x1+cl,y2);
+        ctx.moveTo(x2-cl,y2);ctx.lineTo(x2,y2);ctx.lineTo(x2-cl,y2);
+        ctx.stroke();
+        // label bg
+        const fs=Math.max(11,img.width/55);
+        ctx.font=`bold ${fs}px sans-serif`;
+        const tw=ctx.measureText(label).width;
+        const lh=fs+8;
+        ctx.fillStyle=col+"DD";
+        ctx.fillRect(x1,y1-lh,tw+10,lh);
+        ctx.fillStyle="#000";
+        ctx.fillText(label,x1+5,y1-4);
+      });
+      resolve(c.toDataURL("image/jpeg",0.92));
+    };
+    img.onerror=()=>resolve(null);
+    img.src="data:image/jpeg;base64,"+base64Img;
+  });
+}
+
+// ── Image Upload Helper ───────────────────────────────────────────────────────
+function readImageFile(file){
+  return new Promise(resolve=>{
+    const r=new FileReader();
+    r.onload=e=>{
+      const dataUrl=e.target.result;
+      const base64=dataUrl.split(",")[1];
+      resolve({base64,preview:dataUrl});
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+// ── Advisory Flow ─────────────────────────────────────────────────────────────
+async function runAdvisory(){
+  const{name,dist,crop,q,gemKey,nvKey,imgBase64}=state;
+  if(!name||!dist||!crop||!q){setState({err:"Please fill all fields / அனைத்து புலங்களும் தேவை"});return;}
+  if(!gemKey){setState({err:"Enter your Gemini API key above / Gemini Key தேவை",gemOpen:true});return;}
+  const co=CROPS.find(c=>c.en===crop)||{en:crop,ta:crop};
+  const ctx="Farmer: "+name+", District: "+dist+" (Tamil Nadu), Crop: "+co.en+" ("+co.ta+"), Month: "+MONTH+". Problem: "+q;
+  setState({step:"running",err:"",loading:true,agSt:{weather:"running",crop:"running",pest:"running",market:"running"},results:{},nvResult:null,annotatedCanvas:null,tab:"synthesis"});
+  const upR=(id,d)=>setState({results:{...state.results,[id]:d},agSt:{...state.agSt,[id]:"done"}});
+
+  // ── 4 Specialist Agents (parallel) ────────────────────────────────────────
+  const W=callGemini("Weather intelligence agent for Tamil Nadu agriculture.",
+    ctx+'\nReturn JSON: {"weatherSummary":"","rainfall":"","temperature":"","farmingImpact":"","tamilWeatherAdvice":"Tamil script"}'
+  ).then(r=>upR("weather",r));
+  const C=callGemini("Senior agronomist specialising in Tamil Nadu crops.",
+    ctx+'\nReturn JSON: {"diagnosis":"","immediateAction":"","longTermAdvice":"","bestPractices":["","",""],"tamilCropAdvice":"Tamil script"}'
+  ).then(r=>upR("crop",r));
+
+  // NVIDIA visual grounding for pest detection (if image + key provided)
+  let nvData=null, annotated=null;
+  const pestPromise=(async()=>{
+    // Run NVIDIA in parallel with other agents
+    if(imgBase64&&nvKey){
+      const nvRaw=await callNvidiaGroundingDino(imgBase64);
+      nvData=nvRaw;
+      // Extract detections array
+      const dets=nvRaw?.bboxes||nvRaw?.detections||nvRaw?.objects||[];
+      if(dets.length>0) annotated=await drawBoxes(imgBase64,dets);
+    }
+    // Build enhanced context for Gemini pest agent
+    const nvSummary=nvData?._error ? "" :
+      nvData?.bboxes?.length ? "NVIDIA NV Grounding DINO detected "+nvData.bboxes.length+" region(s): "+nvData.bboxes.map(b=>b.label+" ("+Math.round((b.score||0)*100)+"%)").join(", ")+"." : "";
+    const pestCtx=ctx+(nvSummary ? "\nVisual Analysis: "+nvSummary : "")+(imgBase64&&!nvSummary?" (farmer also uploaded a crop photo)" : "");
+    const r=await callGemini("Expert plant pathologist for Tamil Nadu farms. If visual data is provided, incorporate it.",
+      pestCtx+'\nReturn JSON: {"identifiedThreat":"","severity":"Low or Medium or High","organicSolution":"","chemicalSolution":"","preventionTips":["",""],"tamilPestAdvice":"Tamil script"}');
+    return{nvData,annotated,r};
+  })();
+
+  const M=callGemini("Market intelligence agent for Tamil Nadu APMC markets.",
+    ctx+'\nReturn JSON: {"priceRange":"Rs.X-Y/quintal","priceTrend":"Rising or Falling or Stable","bestSellTime":"","nearestMarkets":["",""],"governmentScheme":"","tamilMarketAdvice":"Tamil script"}'
+  ).then(r=>upR("market",r));
+
+  const [{nvData:nv,annotated:ann,r:pestR}]=await Promise.all([pestPromise,W,C,M]);
+  setState({nvResult:nv,annotatedCanvas:ann});
+  upR("pest",pestR);
+
+  // ── Synthesis ──────────────────────────────────────────────────────────────
+  setState({agSt:{...state.agSt,synthesis:"running"}});
+  const{weather:wr,crop:cr,market:mr}=state.results;
+  const syn=await callGemini("Final synthesis agent for VivasAI Tamil Nadu agricultural advisory.",
+    ctx+"\nWeather:"+JSON.stringify(wr)+"\nCrop:"+JSON.stringify(cr)+"\nPest:"+JSON.stringify(pestR)+"\nMarket:"+JSON.stringify(mr)+
+    '\nReturn JSON: {"tamilSummary":"4-5 Tamil sentences","englishSummary":"English","priorityActions":["","",""],"overallScore":75,"governmentSchemes":["",""],"encouragement":"Tamil"}');
+  setState({results:{...state.results,synthesis:syn},agSt:{...state.agSt,synthesis:"done"},step:"results",tab:"synthesis",loading:false});
+}
+
+// ── DOM Helper ────────────────────────────────────────────────────────────────
+function h(tag,attrs={},...children){
+  const el=document.createElement(tag);
+  for(const[k,v]of Object.entries(attrs)){
+    if(k==="class")el.className=v;
+    else if(k==="style"&&typeof v==="object")Object.assign(el.style,v);
+    else if(k.startsWith("on"))el.addEventListener(k.slice(2).toLowerCase(),v);
+    else el.setAttribute(k,v);
+  }
+  for(const c of children.flat(Infinity)){if(c==null||c===false)continue;el.append(typeof c==="string"||typeof c==="number"?document.createTextNode(c):c);}
+  return el;
+}
+
+// ── Agent Card ────────────────────────────────────────────────────────────────
+function agentCard(agent,status,hasNv){
+  const R=status==="running",D=status==="done",col=agent.color;
+  const card=h("div",{class:"acard",style:{
+    border:"1px solid "+(R?col:D?col+"44":"rgba(255,255,255,0.07)"),
+    background:R?col+"10":D?col+"07":"rgba(255,255,255,0.02)",
+    boxShadow:R?"0 0 20px "+col+"1E":"none",opacity:status?"1":"0.4"
+  }});
+  let st;
+  if(R)st=h("div",{class:"spinner",style:{borderColor:col+"30",borderTopColor:col}});
+  else if(D)st=h("div",{class:"check",style:{background:col+"18",border:"1px solid "+col+"55",color:col}},"✓");
+  else st=h("div",{style:{width:"6px",height:"6px",borderRadius:"50%",background:"rgba(255,255,255,0.1)",flexShrink:"0"}});
+  const nameEl=h("div",{style:{flex:"1",minWidth:"0"}},
+    h("div",{style:{fontSize:"12px",fontWeight:"700",color:R?col:D?"#E8F5E9":"rgba(232,245,233,0.4)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",display:"flex",alignItems:"center",gap:"4px"}},
+      agent.name, hasNv&&agent.id==="pest"?h("span",{class:"acard-nv-tag"},"NV"):null
+    ),
+    h("div",{style:{fontSize:"10px",color:col+"80",marginTop:"1px"}},agent.tamil)
+  );
+  card.appendChild(h("div",{class:"acard-inner"},h("span",{style:{fontSize:"20px",flexShrink:"0"}},agent.icon),nameEl,st));
+  if(R){const sw=h("div",{class:"shimwrap"});sw.appendChild(h("div",{class:"shimfill",style:{background:"linear-gradient(90deg,transparent,"+col+",transparent)"}}));card.appendChild(sw);}
+  if(D)card.appendChild(h("div",{style:{marginTop:"5px",fontSize:"10px",color:"rgba(232,245,233,0.3)"}},"Done ✓"));
+  return card;
+}
+
+// ── Result Value Renderer ─────────────────────────────────────────────────────
+function rv(key,val,color){
+  if(key==="severity"){const c={Low:"#4ADE80",Medium:"#FCD34D",High:"#FCA5A5"}[val]||"#aaa";return h("span",{class:"badge-sm",style:{background:c+"15",border:"1px solid "+c+"40",color:c}},val);}
+  if(key==="priceTrend"){const c={Rising:"#4ADE80",Falling:"#FCA5A5",Stable:"#FCD34D"}[val]||"#aaa",a={Rising:"↑ ",Falling:"↓ ",Stable:"→ "}[val]||"";return h("span",{class:"badge-sm",style:{background:c+"15",border:"1px solid "+c+"40",color:c}},a+val);}
+  if(Array.isArray(val))return h("div",{},...val.map(v=>h("div",{class:"arr-item"},h("span",{style:{color,fontSize:"11px",marginTop:"2px",flexShrink:"0"}},"•"),v)));
+  return h("div",{style:{fontSize:"13px",color:"#E8F5E9",lineHeight:"1.6"}},String(val));
+}
+
+// ── Pest Result Panel (special with NVIDIA visualization) ─────────────────────
+function pestPanel(data){
+  const col="#FCA5A5";
+  const {nvResult,annotatedCanvas,imgPreview}=state;
+  const frag=h("div",{style:{padding:"16px",display:"flex",flexDirection:"column",gap:"9px"}});
+
+  // NVIDIA visual grounding panel
+  const nvPanel=h("div",{class:"nv-panel"});
+  nvPanel.appendChild(h("div",{class:"nv-header"},
+    h("div",{},
+      h("div",{class:"nv-logo"},"⬡ NVIDIA NV Grounding DINO"),
+      h("div",{class:"nv-sub"},"nvidia/nv-grounding-dino · Zero-shot visual pest grounding")
+    )
+  ));
+
+  if(imgPreview){
+    if(nvResult?._error){
+      nvPanel.appendChild(h("div",{class:"nv-err"},"⚠️ "+nvResult._error));
+      // Still show the original image
+      nvPanel.appendChild(h("img",{src:imgPreview,style:{width:"100%",borderRadius:"9px",marginTop:"6px"}}));
+    } else if(annotatedCanvas){
+      const wrap=h("div",{class:"nv-canvas-wrap"});
+      wrap.appendChild(h("img",{src:annotatedCanvas,style:{width:"100%",display:"block",borderRadius:"9px"}}));
+      nvPanel.appendChild(wrap);
+      const dets=nvResult?.bboxes||nvResult?.detections||nvResult?.objects||[];
+      if(dets.length>0){
+        const row=h("div",{class:"nv-detections"});
+        dets.forEach((d,i)=>{
+          const col2=BOX_COLORS[i%BOX_COLORS.length];
+          row.appendChild(h("span",{class:"nv-det-pill",style:{background:col2+"15",border:"1px solid "+col2+"40",color:col2}},
+            d.label+(d.score!=null?" "+Math.round(d.score*100)+"%" : "")));
+        });
+        nvPanel.appendChild(row);
+        nvPanel.appendChild(h("div",{style:{fontSize:"10px",color:"rgba(118,185,0,0.6)",marginTop:"6px"}},"✓ "+dets.length+" region(s) located · Bounding boxes drawn by NVIDIA NIM"));
+      } else {
+        nvPanel.appendChild(h("div",{class:"nv-none"},"No abnormalities detected by Grounding DINO above threshold"));
+      }
+    } else if(nvResult&&!nvResult._error){
+      nvPanel.appendChild(h("img",{src:imgPreview,style:{width:"100%",borderRadius:"9px"}}));
+      nvPanel.appendChild(h("div",{class:"nv-none"},"Detection complete (no boxes above threshold)"));
+    } else {
+      nvPanel.appendChild(h("img",{src:imgPreview,style:{width:"100%",borderRadius:"9px"}}));
+    }
+  } else {
+    nvPanel.appendChild(h("div",{class:"nv-none"},"Upload a crop photo above to enable NVIDIA visual grounding"));
+  }
+  frag.appendChild(nvPanel);
+
+  // Gemini pest analysis
+  if(!data)return frag;
+  if(data._error){frag.appendChild(h("div",{style:{padding:"12px",background:"rgba(252,165,165,0.08)",border:"1px solid rgba(252,165,165,0.25)",borderRadius:"11px",color:"#FCA5A5",fontSize:"12px"}},"⚠️ "+data._error));return frag;}
+  const entries=Object.entries(data).filter(([k])=>!k.startsWith("_"));
+  const te=entries.find(([k])=>k.toLowerCase().includes("tamil"));
+  const ot=entries.filter(([k])=>!k.toLowerCase().includes("tamil"));
+  if(te)frag.appendChild(h("div",{class:"tamil-box",style:{background:"linear-gradient(135deg,"+col+"0A,"+col+"04)",border:"1px solid "+col+"28"}},
+    h("div",{style:{fontSize:"10px",fontWeight:"700",letterSpacing:"0.12em",color:col,marginBottom:"8px"}},"🔬 பூச்சி கண்டுபிடி — ஆலோசனை"),
+    h("div",{class:"tamil-text"},te[1])));
+  ot.forEach(([k,v])=>frag.appendChild(h("div",{class:"gen-card"},
+    h("div",{style:{fontSize:"9px",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"6px"}},k.replace(/([A-Z])/g," $1").trim().toUpperCase()),
+    rv(k,v,col))));
+  return frag;
+}
+
+// ── Generic Result Panel ──────────────────────────────────────────────────────
+function genericPanel(agent,data){
+  if(!data)return h("div",{style:{padding:"36px",textAlign:"center",color:"rgba(232,245,233,0.2)",fontSize:"12px"}},"Waiting…");
+  if(data._error)return h("div",{style:{padding:"16px"}},h("div",{style:{padding:"12px",background:"rgba(252,165,165,0.08)",border:"1px solid rgba(252,165,165,0.25)",borderRadius:"11px",color:"#FCA5A5",fontSize:"12px"}},"⚠️ "+data._error));
+  const col=agent.color;
+  const entries=Object.entries(data).filter(([k])=>!k.startsWith("_"));
+  const te=entries.find(([k])=>k.toLowerCase().includes("tamil"));
+  const ot=entries.filter(([k])=>!k.toLowerCase().includes("tamil"));
+  const f=h("div",{style:{padding:"16px",display:"flex",flexDirection:"column",gap:"9px"}});
+  if(te)f.appendChild(h("div",{class:"tamil-box",style:{background:"linear-gradient(135deg,"+col+"0A,"+col+"04)",border:"1px solid "+col+"28"}},
+    h("div",{style:{fontSize:"10px",fontWeight:"700",letterSpacing:"0.12em",color:col,marginBottom:"8px"}},agent.icon+" "+agent.tamil+" — ஆலோசனை"),
+    h("div",{class:"tamil-text"},te[1])));
+  ot.forEach(([k,v])=>f.appendChild(h("div",{class:"gen-card"},
+    h("div",{style:{fontSize:"9px",fontWeight:"700",letterSpacing:"0.12em",textTransform:"uppercase",color:col,marginBottom:"6px"}},k.replace(/([A-Z])/g," $1").trim().toUpperCase()),
+    rv(k,v,col))));
+  return f;
+}
+
+// ── Synthesis Panel ───────────────────────────────────────────────────────────
+function synthPanel(data){
+  if(!data)return h("div",{style:{padding:"36px",textAlign:"center",color:"rgba(232,245,233,0.2)"},"font-size":"12px"},"Synthesising…");
+  if(data._error)return h("div",{style:{padding:"16px"}},h("div",{style:{padding:"12px",background:"rgba(252,165,165,0.08)",border:"1px solid rgba(252,165,165,0.25)",borderRadius:"11px",color:"#FCA5A5",fontSize:"12px"}},"⚠️ "+data._error));
+  const sc=data.overallScore,scC=sc>70?"#4ADE80":sc>40?"#FCD34D":"#FCA5A5";
+  const f=h("div",{style:{padding:"16px",display:"flex",flexDirection:"column",gap:"9px"}});
+  const sc2=h("div",{class:"synth-card"});
+  if(sc!=null)sc2.appendChild(h("div",{class:"score-row"},
+    h("div",{class:"score-circ",style:{borderColor:scC,background:scC+"0E"}},
+      h("div",{style:{fontSize:"17px",fontWeight:"900",color:scC,lineHeight:"1"}},sc),
+      h("div",{style:{fontSize:"6px",textTransform:"uppercase",letterSpacing:"0.1em",color:scC+"80"}},"HEALTH")
+    ),
+    h("div",{},
+      h("div",{style:{fontSize:"10px",fontWeight:"700",letterSpacing:"0.12em",color:"#D8B4FE",marginBottom:"2px"}},"🧠 VIVASAI — ஆலோசனை"),
+      h("div",{style:{fontSize:"10px",color:"rgba(232,245,233,0.3)"}},"Gemini + NVIDIA synthesis · "+MONTH)
+    )
+  ));
+  if(data.tamilSummary)sc2.appendChild(h("div",{class:"tamil-text"},data.tamilSummary));
+  if(data.englishSummary)sc2.appendChild(h("div",{class:"eng-text"},data.englishSummary));
+  f.appendChild(sc2);
+  if(data.priorityActions?.length){
+    const ac=h("div",{class:"act-card"},h("div",{class:"sec-eye",style:{color:"#FCD34D"}},"⚡ PRIORITY ACTIONS / முன்னுரிமை நடவடிக்கைகள்"));
+    data.priorityActions.forEach((a,i)=>ac.appendChild(h("div",{class:"act-item"},h("div",{class:"act-num"},i+1),h("div",{style:{fontSize:"12px",color:"#E8F5E9",lineHeight:"1.55"}},a))));
+    f.appendChild(ac);
+  }
+  if(data.governmentSchemes?.length)f.appendChild(h("div",{class:"sch-card"},
+    h("div",{class:"sec-eye",style:{color:"#67E8F9"}},"🏛️ GOVERNMENT SCHEMES / அரசு திட்டங்கள்"),
+    h("div",{},...data.governmentSchemes.map(s=>h("span",{class:"sch-pill"},s)))));
+  if(data.encouragement)f.appendChild(h("div",{class:"enc-card"},h("div",{style:{fontSize:"14px",color:"#A7F3D0",fontStyle:"italic",lineHeight:"1.8"}},data.encouragement)));
+  return f;
+}
+
+// ── Main Render ───────────────────────────────────────────────────────────────
+function render(){
+  const{step,name,dist,crop,q,gemKey,gemOpen,nvKey,nvOpen,imgPreview,agSt,results,tab,err,loading}=state;
+  const app=document.getElementById("app");app.innerHTML="";
+  const hasNv=!!(nvKey&&state.imgBase64);
+
+  const hdr=h("div",{class:"hdr"},
+    h("div",{class:"logo"},h("span",{style:{color:"#4ADE80"}},"Vivas"),h("span",{style:{color:"#FCD34D"}},"AI")),
+    h("div",{style:{fontSize:"13px",color:"rgba(74,222,128,0.55)",marginTop:"3px",fontWeight:"500"}},"விவசாய் AI"),
+    h("div",{class:"badge-row"},
+      h("span",{class:"badge",style:{background:"rgba(66,133,244,0.12)",border:"1px solid rgba(66,133,244,0.3)",color:"#93C5FD"}},"⚡ Gemini 2.0 Flash"),
+      h("span",{class:"badge",style:{background:"rgba(118,185,0,0.12)",border:"1px solid rgba(118,185,0,0.3)",color:"#76B900"}},"⬡ NVIDIA NV Grounding DINO"),
+      h("span",{class:"badge",style:{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",color:"rgba(232,245,233,0.4)"}},"5 Agents")
+    )
+  );
+
+  // ──────────────── HOME ─────────────────────────────────────────────────────
+  if(step==="home"){
+    app.appendChild(hdr);
+    const main=h("div",{class:"main"});
+
+    // Gemini key
+    const ab1=h("div",{class:"key-body"+(gemOpen?" open":"")});
+    const ki1=h("input",{class:"inp inp-key",type:"password",placeholder:"AIzaSy... (aistudio.google.com/app/apikey)",value:gemKey});
+    ki1.addEventListener("input",e=>state.gemKey=e.target.value);
+    ab1.appendChild(h("div",{},h("label",{class:"lbl"},"Google Gemini API Key"),ki1,
+      h("div",{class:"key-hint"},"Free at ",h("a",{class:"key-link",href:"https://aistudio.google.com/app/apikey",target:"_blank"},"aistudio.google.com")," · Never stored")));
+    const tog1=h("button",{class:"key-toggle",style:{background:"rgba(66,133,244,0.05)"},onclick:()=>setState({gemOpen:!state.gemOpen})},
+      h("span",{},"🔑"),h("span",{style:{color:"rgba(147,197,253,0.8)"}},gemOpen?"Hide Gemini Key":"Set Gemini API Key (required)"),
+      h("span",{style:{marginLeft:"auto",opacity:"0.5",color:"rgba(147,197,253,0.7)"}},gemOpen?"▲":"▼"));
+    const sec1=h("div",{class:"key-sec key-gem"},tog1,ab1);
+
+    // NVIDIA key
+    const ab2=h("div",{class:"key-body"+(nvOpen?" open":"")});
+    const ki2=h("input",{class:"inp inp-key",type:"password",placeholder:"nvapi-... (build.nvidia.com)",value:nvKey});
+    ki2.addEventListener("input",e=>state.nvKey=e.target.value);
+    ab2.appendChild(h("div",{},h("label",{class:"lbl",style:{color:"#76B900"}},"NVIDIA NIM API Key"),ki2,
+      h("div",{class:"key-hint"},"Free at ",h("a",{class:"key-link-nv",href:"https://build.nvidia.com",target:"_blank"},"build.nvidia.com")," · Enables visual crop disease grounding · Optional")));
+    const tog2=h("button",{class:"key-toggle",style:{background:"rgba(118,185,0,0.04)"},onclick:()=>setState({nvOpen:!state.nvOpen})},
+      h("span",{},"⬡"),h("span",{style:{color:"rgba(118,185,0,0.8)"}},nvOpen?"Hide NVIDIA Key":"NVIDIA Visual Grounding (optional)"),
+      h("span",{style:{marginLeft:"auto",opacity:"0.5",color:"rgba(118,185,0,0.6)"}},nvOpen?"▲":"▼"));
+    const sec2=h("div",{class:"key-sec key-nv"},tog2,ab2);
+
+    // Form
+    const nameI=h("input",{class:"inp",type:"text",placeholder:"உங்கள் பெயர் / Your name",value:name});
+    nameI.addEventListener("input",e=>state.name=e.target.value);
+    const distS=h("select",{class:"inp inp-sel"},h("option",{value:""},"மாவட்டம் தேர்ந்தெடுக்கவும்"));
+    DISTRICTS.forEach(d=>{const o=h("option",{value:d},d);if(d===dist)o.selected=true;distS.appendChild(o);});
+    distS.addEventListener("change",e=>state.dist=e.target.value);
+    const cropS=h("select",{class:"inp inp-sel"},h("option",{value:""},"பயிர் தேர்ந்தெடுக்கவும்"));
+    CROPS.forEach(c=>{const o=h("option",{value:c.en},c.ta+" — "+c.en);if(c.en===crop)o.selected=true;cropS.appendChild(o);});
+    cropS.addEventListener("change",e=>state.crop=e.target.value);
+    const qA=h("textarea",{class:"inp inp-ta",placeholder:"பயிரில் உள்ள பிரச்சனை, நோய், வறட்சி, சந்தை கேள்வி..."},q);
+    qA.addEventListener("input",e=>state.q=e.target.value);
+
+    // Image upload zone
+    const imgZone=h("div",{class:"img-zone"+(imgPreview?" drag":"")});
+    const fileInput=h("input",{type:"file",accept:"image/*"});
+    fileInput.addEventListener("change",async e=>{
+      const file=e.target.files?.[0];
+      if(!file)return;
+      const{base64,preview}=await readImageFile(file);
+      setState({imgBase64:base64,imgPreview:preview});
+    });
+    // Drag & drop
+    imgZone.addEventListener("dragover",e=>{e.preventDefault();imgZone.classList.add("drag");});
+    imgZone.addEventListener("dragleave",()=>imgZone.classList.remove("drag"));
+    imgZone.addEventListener("drop",async e=>{
+      e.preventDefault();imgZone.classList.remove("drag");
+      const file=e.dataTransfer.files?.[0];
+      if(!file||!file.type.startsWith("image/"))return;
+      const{base64,preview}=await readImageFile(file);
+      setState({imgBase64:base64,imgPreview:preview});
+    });
+    if(imgPreview){
+      const clearBtn=h("button",{class:"img-clear",onclick:(e)=>{e.stopPropagation();setState({imgBase64:null,imgPreview:null});}});
+      clearBtn.innerHTML="✕ Remove";
+      imgZone.appendChild(clearBtn);
+      imgZone.appendChild(h("div",{style:{fontSize:"11px",color:"rgba(252,211,77,0.7)",marginBottom:"5px"}},"📷 Crop photo uploaded"));
+      imgZone.appendChild(h("img",{class:"img-preview",src:imgPreview}));
+      if(nvKey)imgZone.appendChild(h("div",{class:"nv-note"},"⬡ NVIDIA Grounding DINO will analyse this photo for disease locations"));
+    } else {
+      imgZone.appendChild(fileInput);
+      imgZone.appendChild(h("div",{style:{fontSize:"17px",marginBottom:"4px"}},"📷"));
+      imgZone.appendChild(h("div",{style:{fontSize:"11px",color:"rgba(232,245,233,0.4)"}},"Upload crop photo for NVIDIA visual grounding (optional)"));
+      imgZone.appendChild(h("div",{style:{fontSize:"10px",color:"rgba(232,245,233,0.25)",marginTop:"3px"}},"Drag & drop or click · JPG/PNG"));
+    }
+
+    const errEl=err?h("div",{class:"err"},err):null;
+    const formCard=h("div",{class:"form-card"},
+      sec1, sec2,
+      h("div",{class:"row2"},
+        h("div",{},h("label",{class:"lbl"},"Farmer / பெயர்"),nameI),
+        h("div",{},h("label",{class:"lbl"},"District / மாவட்டம்"),distS)
+      ),
+      h("div",{class:"field"},h("label",{class:"lbl"},"Crop / பயிர்"),cropS),
+      h("div",{class:"field"},h("label",{class:"lbl"},"Problem / பிரச்சனை"),qA),
+      h("div",{class:"field"},imgZone),
+      errEl,
+      h("button",{class:"btn-go",disabled:loading,onclick:runAdvisory},loading?"⏳ Agents Running...":"🌾  Get Advisory / ஆலோசனை பெறு"),
+      h("div",{class:"hint"},"Gemini: 5 agents · NVIDIA: visual pest grounding (optional) · Tamil + English output")
+    );
+    main.appendChild(formCard);
+    app.appendChild(main);return;
+  }
+
+  // ──────────────── RUNNING ──────────────────────────────────────────────────
+  if(step==="running"){
+    const done=Object.values(agSt).filter(s=>s==="done").length;
+    hdr.appendChild(h("div",{style:{marginTop:"5px",fontSize:"12px",color:"rgba(74,222,128,0.6)"}},"Multi-Agent Analysis / முகவர்கள் செயல்படுகிறார்கள்"));
+    hdr.appendChild(h("div",{class:"prog-wrap"},
+      h("div",{class:"prog-track"},h("div",{class:"prog-fill",style:{width:((done/5)*100)+"%"}})),
+      h("div",{class:"prog-lbl"},done+"/5 agents complete")
+    ));
+    app.appendChild(hdr);
+    const main2=h("div",{class:"main"});
+    const grid=h("div",{class:"grid2"});
+    AGENTS.filter(a=>a.id!=="synthesis").forEach(a=>grid.appendChild(agentCard(a,agSt[a.id],hasNv)));
+    main2.appendChild(grid);
+    main2.appendChild(agentCard(AGENTS.find(a=>a.id==="synthesis"),agSt.synthesis,false));
+    main2.appendChild(h("div",{class:"ctx"},name+" · "+dist+" · "+crop+" · "+MONTH+(hasNv?" · 📷 Visual":"") ));
+    app.appendChild(main2);return;
+  }
+
+  // ──────────────── RESULTS ──────────────────────────────────────────────────
+  hdr.appendChild(h("div",{style:{fontSize:"11px",color:"rgba(232,245,233,0.32)",marginTop:"3px"}},name+" · "+dist+" · "+crop+" · "+MONTH));
+  hdr.appendChild(h("button",{class:"back-btn",onclick:()=>setState({step:"home",agSt:{},results:{},nvResult:null,annotatedCanvas:null})},"← New Query"));
+  app.appendChild(hdr);
+  const tb=h("div",{class:"tab-bar"});
+  AGENTS.forEach(a=>tb.appendChild(h("button",{class:"tab-btn",style:{
+    borderBottomColor:tab===a.id?a.color:"transparent",
+    background:tab===a.id?a.color+"0D":"transparent",
+    color:tab===a.id?a.color:"rgba(232,245,233,0.38)",cursor:"pointer"
+  },onclick:()=>setState({tab:a.id})},a.icon," ",a.name,agSt[a.id]==="done"?h("span",{style:{color:a.color,marginLeft:"3px",fontSize:"9px"}},"✓"):"" )));
+  app.appendChild(tb);
+  const sw=h("div",{class:"res-scroll"});
+  const ri=h("div",{class:"res-inner"});
+  const ca=AGENTS.find(a=>a.id===tab);
+  if(ca){
+    if(ca.id==="pest") ri.appendChild(pestPanel(results.pest));
+    else if(ca.id==="synthesis") ri.appendChild(synthPanel(results.synthesis));
+    else ri.appendChild(genericPanel(ca,results[ca.id]));
+  }
+  sw.appendChild(ri);app.appendChild(sw);
+}
+render();
+</script>
+</body>
+</html>
